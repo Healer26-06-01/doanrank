@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xem Video - Dự Đoán Rank Liên Quân</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* ── Comparison Block ── */
+    .rank-comparison {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 1.5rem 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      margin-bottom: 1.5rem;
+    }
+
+    .comparison-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1;
+    }
+
+    .comp-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.45);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+    }
+
+    .comp-emblem {
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: box-shadow .3s;
+    }
+
+    .comp-emblem .rank-img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+
+    /* Đúng → viền xanh lá */
+    .your-side.correct-side .comp-emblem {
+      border: 2px solid #4ade80;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.55);
+    }
+
+    /* Sai → viền đỏ mờ */
+    .your-side.wrong-side .comp-emblem {
+      border: 2px solid #f87171;
+      box-shadow: 0 0 14px rgba(248, 113, 113, 0.35);
+      opacity: 0.75;
+    }
+
+    /* Rank thật → viền vàng */
+    .actual-side .comp-emblem {
+      border: 2px solid #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+    }
+
+    .comp-rank-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: 'Rajdhani', sans-serif;
+      color: rgba(255, 255, 255, 0.88);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .comp-rank-name.actual-name {
+      color: #facc15;
+    }
+
+    /* ── Middle / VS section ── */
+    .comparison-middle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 72px;
+    }
+
+    .comp-correct-icon {
+      font-size: 2.4rem;
+      line-height: 1;
+      color: #4ade80;
+      text-shadow: 0 0 24px rgba(74, 222, 128, 0.9);
+    }
+
+    .comp-diff-badge {
+      font-size: 0.72rem;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .badge-high {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .badge-low {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .comp-arrow {
+      font-size: 1.6rem;
+      color: rgba(255, 255, 255, 0.35);
+      line-height: 1;
+    }
+
+    /* ── Rank bar: bạn đoán (fill-yours) ── */
+    .fill-yours {
+      background: linear-gradient(90deg, #f87171, #fb923c) !important;
+    }
+
+    /* Cải thiện actual-rank-display */
+    .actual-rank-display {
+      display: none;
+      /* đã hiển thị trong comparison rồi */
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="logo">
+        <span class="logo-icon">⚔</span>
+        <span class="logo-text">Dự Đoán Rank Liên Quân</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link">← Trang Chủ</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="watch-main">
+    <div class="watch-layout">
+      <!-- Video Panel -->
+      <div class="video-panel">
+        <div class="video-wrap" id="videoWrap">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Đang tải video...</p>
+          </div>
+        </div>
+        <div class="video-meta" id="videoMeta"></div>
+      </div>
+
+      <!-- Guess Panel -->
+      <div class="guess-panel" id="guessPanel">
+        <div class="guess-header">
+          <h2 class="guess-title">Đoán Rank Của Game Thủ</h2>
+          <p class="guess-sub">Xem xong rồi chọn rank bạn nghĩ họ đang chơi</p>
+        </div>
+
+        <div class="rank-grid" id="rankGrid">
+          <button class="rank-option" data-rank="Thách Đấu" onclick="selectRank(this)">
+            <div class="rank-emblem challenger-bg">
+              <img src="assets/ranks/thachdau.png" alt="Thách Đấu" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Thách Đấu</span>
+          </button>
+
+          <button class="rank-option" data-rank="Chiến Thần" onclick="selectRank(this)">
+            <div class="rank-emblem conqueror-bg">
+              <img src="assets/ranks/chienthan.png" alt="Chiến Thần" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Chiến Thần</span>
+          </button>
+
+          <button class="rank-option" data-rank="Chiến Tướng" onclick="selectRank(this)">
+            <div class="rank-emblem warlord-bg">
+              <img src="assets/ranks/chientuong.png" alt="Chiến Tướng" class="rank-img"
+                onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Chiến Tướng</span>
+          </button>
+
+          <button class="rank-option" data-rank="Đại Cao Thủ I" onclick="selectRank(this)">
+            <div class="rank-emblem grandmaster-bg">
+              <img src="assets/ranks/daicaothu1.png" alt="Đại Cao Thủ I" class="rank-img"
+                onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Đại Cao Thủ I</span>
+          </button>
+
+          <button class="rank-option" data-rank="Đại Cao Thủ II" onclick="selectRank(this)">
+            <div class="rank-emblem grandmaster-bg">
+              <img src="assets/ranks/daicaothu2.png" alt="Đại Cao Thủ II" class="rank-img"
+                onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Đại Cao Thủ II</span>
+          </button>
+
+          <button class="rank-option" data-rank="Đại Cao Thủ III" onclick="selectRank(this)">
+            <div class="rank-emblem grandmaster-bg">
+              <img src="assets/ranks/daicaothu3.png" alt="Đại Cao Thủ III" class="rank-img"
+                onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Đại Cao Thủ III</span>
+          </button>
+
+          <button class="rank-option" data-rank="Đại Cao Thủ IV" onclick="selectRank(this)">
+            <div class="rank-emblem grandmaster-bg">
+              <img src="assets/ranks/daicaothu4.png" alt="Đại Cao Thủ IV" class="rank-img"
+                onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Đại Cao Thủ IV</span>
+          </button>
+
+          <button class="rank-option" data-rank="Cao Thủ" onclick="selectRank(this)">
+            <div class="rank-emblem master-bg">
+              <img src="assets/ranks/caothu.png" alt="Cao Thủ" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Cao Thủ</span>
+          </button>
+
+          <button class="rank-option" data-rank="Tinh Anh" onclick="selectRank(this)">
+            <div class="rank-emblem elite-bg">
+              <img src="assets/ranks/tinhanh.png" alt="Tinh Anh" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Tinh Anh</span>
+          </button>
+
+          <button class="rank-option" data-rank="Kim Cương" onclick="selectRank(this)">
+            <div class="rank-emblem diamond-bg">
+              <img src="assets/ranks/kimcuong.png" alt="Kim Cương" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Kim Cương</span>
+          </button>
+
+          <button class="rank-option" data-rank="Bạch Kim" onclick="selectRank(this)">
+            <div class="rank-emblem platinum-bg">
+              <img src="assets/ranks/bachkim.png" alt="Bạch Kim" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Bạch Kim</span>
+          </button>
+
+          <button class="rank-option" data-rank="Vàng" onclick="selectRank(this)">
+            <div class="rank-emblem gold-bg">
+              <img src="assets/ranks/vang.png" alt="Vàng" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Vàng</span>
+          </button>
+
+          <button class="rank-option" data-rank="Bạc" onclick="selectRank(this)">
+            <div class="rank-emblem silver-bg">
+              <img src="assets/ranks/bac.png" alt="Bạc" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Bạc</span>
+          </button>
+
+          <button class="rank-option" data-rank="Đồng" onclick="selectRank(this)">
+            <div class="rank-emblem bronze-bg">
+              <img src="assets/ranks/dong.png" alt="Đồng" class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="rank-name">Đồng</span>
+          </button>
+        </div>
+
+        <div class="selected-display" id="selectedDisplay" style="display:none">
+          <p class="selected-label">Bạn đã chọn:</p>
+          <div class="selected-rank" id="selectedRank"></div>
+        </div>
+
+        <button class="submit-guess-btn" id="submitBtn" onclick="submitGuess()" style="display:none">
+          Xác nhận đoán →
+        </button>
+
+        <p class="guess-note" id="alreadyGuessed" style="display:none">✓ Bạn đã đoán video này rồi</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Result Modal -->
+  <div class="modal-overlay" id="resultModal">
+    <div class="modal result-modal">
+      <div class="result-header" id="resultHeader"></div>
+      <div class="result-body" id="resultBody"></div>
+      <div class="result-actions">
+        <button class="btn-secondary" onclick="closeModal('resultModal')">Xem lại</button>
+        <button class="btn-primary" onclick="window.location.href='index.html'">Video khác</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, updateDoc,
+      increment, setDoc
+    } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBt2IKg7eTmg5UhWi9-eChtOAZ2MBInOXY",
+      authDomain: "rankpredict-41240.firebaseapp.com",
+      projectId: "rankpredict-41240",
+      storageBucket: "rankpredict-41240.firebasestorage.app",
+      messagingSenderId: "964650754682",
+      appId: "1:964650754682:web:28050e07f3d256f33151c3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // ── Rank hierarchy (index 0 = cao nhất) ──────────────────────────────
+    const RANKS = [
+      'Thách Đấu', 'Chiến Thần', 'Chiến Tướng',
+      'Đại Cao Thủ I', 'Đại Cao Thủ II', 'Đại Cao Thủ III', 'Đại Cao Thủ IV',
+      'Cao Thủ', 'Tinh Anh', 'Kim Cương',
+      'Bạch Kim', 'Vàng', 'Bạc', 'Đồng'
+    ];
+
+    // Ảnh rank tương ứng
+    const RANK_IMAGES = {
+      'Thách Đấu': 'thachdau.png',
+      'Chiến Thần': 'chienthan.png',
+      'Chiến Tướng': 'chientuong.png',
+      'Đại Cao Thủ I': 'daicaothu1.png',
+      'Đại Cao Thủ II': 'daicaothu2.png',
+      'Đại Cao Thủ III': 'daicaothu3.png',
+      'Đại Cao Thủ IV': 'daicaothu4.png',
+      'Cao Thủ': 'caothu.png',
+      'Tinh Anh': 'tinhanh.png',
+      'Kim Cương': 'kimcuong.png',
+      'Bạch Kim': 'bachkim.png',
+      'Vàng': 'vang.png',
+      'Bạc': 'bac.png',
+      'Đồng': 'dong.png',
+    };
+
+    // CSS class nền cho từng rank (dùng lại class đã có trong style.css)
+    const RANK_BG = {
+      'Thách Đấu': 'challenger-bg',
+      'Chiến Thần': 'conqueror-bg',
+      'Chiến Tướng': 'warlord-bg',
+      'Đại Cao Thủ I': 'grandmaster-bg',
+      'Đại Cao Thủ II': 'grandmaster-bg',
+      'Đại Cao Thủ III': 'grandmaster-bg',
+      'Đại Cao Thủ IV': 'grandmaster-bg',
+      'Cao Thủ': 'master-bg',
+      'Tinh Anh': 'elite-bg',
+      'Kim Cương': 'diamond-bg',
+      'Bạch Kim': 'platinum-bg',
+      'Vàng': 'gold-bg',
+      'Bạc': 'silver-bg',
+      'Đồng': 'bronze-bg',
+    };
+
+    // ── State ─────────────────────────────────────────────────────────────
+    const urlParams = new URLSearchParams(window.location.search);
+    const videoId = urlParams.get('id');
+    let videoData = null;
+    let currentUser = null;
+    let selectedRank = null;
+    let hasGuessed = false;
+
+    // ── Auth ──────────────────────────────────────────────────────────────
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      checkPreviousGuess();
+    });
+
+    // ── Load video ────────────────────────────────────────────────────────
+    async function loadVideo() {
+      if (!videoId) { window.location.href = 'index.html'; return; }
+      try {
+        const docRef = doc(db, 'videos', videoId);
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists() || !docSnap.data().approved) {
+          window.location.href = 'index.html'; return;
+        }
+        videoData = { id: docSnap.id, ...docSnap.data() };
+        renderVideo();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderVideo() {
+      document.getElementById('videoWrap').innerHTML = `
+        <video controls preload="metadata" class="video-player"
+               poster="${videoData.thumbnailUrl || ''}">
+          <source src="${videoData.videoUrl}" type="video/mp4">
+          Trình duyệt không hỗ trợ video.
+        </video>`;
+
+      document.getElementById('videoMeta').innerHTML = `
+        <h1 class="watch-title">${videoData.title || 'Video Gameplay'}</h1>
+        <div class="watch-meta-row">
+          <span>👤 ${videoData.uploaderName || 'Ẩn danh'}</span>
+          <span>🎯 ${videoData.totalGuesses || 0} lượt đoán</span>
+          <span>📅 ${videoData.createdAt?.toDate?.()?.toLocaleDateString('vi-VN') || 'N/A'}</span>
+        </div>
+        ${videoData.description ? `<p class="watch-desc">${videoData.description}</p>` : ''}`;
+
+      document.title = `${videoData.title} - RankPredict`;
+    }
+
+    // ── Previous guess check ──────────────────────────────────────────────
+    async function checkPreviousGuess() {
+      if (!currentUser || !videoId) return;
+      try {
+        const guessSnap = await getDoc(doc(db, 'guesses', `${currentUser.uid}_${videoId}`));
+        if (guessSnap.exists()) {
+          hasGuessed = true;
+          document.getElementById('alreadyGuessed').style.display = 'block';
+          document.getElementById('submitBtn').style.display = 'none';
+        }
+      } catch (e) { }
+    }
+
+    // ── Select rank ───────────────────────────────────────────────────────
+    window.selectRank = function (btn) {
+      document.querySelectorAll('.rank-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedRank = btn.dataset.rank;
+
+      const display = document.getElementById('selectedDisplay');
+      display.style.display = 'flex';
+      document.getElementById('selectedRank').innerHTML =
+        `<span class="selected-rank-text">${selectedRank}</span>`;
+
+      document.getElementById('submitBtn').style.display =
+        (!hasGuessed) ? 'block' : 'none';
+    };
+
+    // ── Submit guess ──────────────────────────────────────────────────────
+    window.submitGuess = async function () {
+      if (!selectedRank) return;
+      if (!currentUser) { alert('Vui lòng đăng nhập để đoán rank!'); return; }
+      if (hasGuessed) return;
+
+      const btn = document.getElementById('submitBtn');
+      btn.textContent = 'Đang xử lý...';
+      btn.disabled = true;
+
+      try {
+        const isCorrect = selectedRank === videoData.actualRank;
+
+        // Lưu guess
+        await setDoc(doc(db, 'guesses', `${currentUser.uid}_${videoId}`), {
+          userId: currentUser.uid,
+          videoId,
+          guessedRank: selectedRank,
+          actualRank: videoData.actualRank,
+          isCorrect,
+          createdAt: new Date()
+        });
+
+        // Cập nhật thống kê video
+        const updates = { totalGuesses: increment(1) };
+        if (isCorrect) updates.correctGuesses = increment(1);
+        updates[`rankGuesses.${selectedRank.replace(/\s/g, '_')}`] = increment(1);
+        await updateDoc(doc(db, 'videos', videoId), updates);
+
+        // Lấy data mới nhất để vẽ biểu đồ
+        const freshData = (await getDoc(doc(db, 'videos', videoId))).data();
+        hasGuessed = true;
+        showResult(isCorrect, freshData);
+
+      } catch (e) {
+        console.error(e);
+        btn.textContent = 'Xác nhận đoán →';
+        btn.disabled = false;
+      }
+    };
+
+    // ── Show result ───────────────────────────────────────────────────────
+    function showResult(isCorrect, data) {
+      const header = document.getElementById('resultHeader');
+      const body = document.getElementById('resultBody');
+
+      const totalGuesses = data.totalGuesses || 1;
+      const rankGuesses = data.rankGuesses || {};
+      const actual = data.actualRank;
+
+      // Tính khoảng cách bậc
+      const yourIdx = RANKS.indexOf(selectedRank);
+      const actualIdx = RANKS.indexOf(actual);
+      const diff = yourIdx - actualIdx;
+      // diff < 0 → đoán cao hơn thực tế (index nhỏ hơn = rank cao hơn)
+      // diff > 0 → đoán thấp hơn thực tế
+
+      // ── Header: verdict ──
+      header.innerHTML = `
+        <div class="result-verdict ${isCorrect ? 'correct' : 'wrong'}">
+          ${isCorrect ? '🎯 Đúng rồi!' : '❌ Sai mất!'}
+        </div>`;
+
+      // ── Comparison block ──
+      const yourBg = RANK_BG[selectedRank] || '';
+      const actualBg = RANK_BG[actual] || '';
+      const yourImg = RANK_IMAGES[selectedRank] || '';
+      const actualImg = RANK_IMAGES[actual] || '';
+
+      let middleHTML = '';
+      if (isCorrect) {
+        middleHTML = `<div class="comp-correct-icon">✓</div>`;
+      } else {
+        const absDiff = Math.abs(diff);
+        const direction = diff < 0 ? 'cao hơn' : 'thấp hơn';
+        const badgeClass = diff < 0 ? 'badge-high' : 'badge-low';
+        const arrow = diff < 0 ? '↑' : '↓';
+        middleHTML = `
+          <div class="comp-diff-badge ${badgeClass}">
+            Đoán ${direction}<br>${absDiff} bậc
+          </div>
+          <div class="comp-arrow">${arrow}</div>`;
+      }
+
+      const comparisonHTML = `
+        <div class="rank-comparison">
+          <!-- Rank bạn đoán -->
+          <div class="comparison-side your-side ${isCorrect ? 'correct-side' : 'wrong-side'}">
+            <span class="comp-label">Bạn đoán</span>
+            <div class="rank-emblem ${yourBg} comp-emblem">
+              <img src="assets/ranks/${yourImg}" alt="${selectedRank}"
+                   class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="comp-rank-name">${selectedRank}</span>
+          </div>
+
+          <!-- Kết quả giữa -->
+          <div class="comparison-middle">${middleHTML}</div>
+
+          <!-- Rank thật -->
+          <div class="comparison-side actual-side">
+            <span class="comp-label">Rank thật</span>
+            <div class="rank-emblem ${actualBg} comp-emblem">
+              <img src="assets/ranks/${actualImg}" alt="${actual}"
+                   class="rank-img" onerror="this.style.display='none'">
+            </div>
+            <span class="comp-rank-name actual-name">${actual}</span>
+          </div>
+        </div>`;
+
+      // ── Distribution bars ──
+      const bars = RANKS.map(rank => {
+        const key = rank.replace(/\s/g, '_');
+        const count = rankGuesses[key] || 0;
+        const pct = Math.round(count / totalGuesses * 100);
+        const isActual = rank === actual;
+        const isYours = rank === selectedRank;
+
+        let rowClass = '';
+        let fillClass = 'fill-other';
+        let tag = '';
+
+        if (isActual && isYours) {
+          rowClass = 'actual-rank';
+          fillClass = 'fill-actual';
+          tag = ' ✓ ← bạn';
+        } else if (isActual) {
+          rowClass = 'actual-rank';
+          fillClass = 'fill-actual';
+          tag = ' ✓';
+        } else if (isYours) {
+          rowClass = 'your-guess';
+          fillClass = 'fill-yours';
+          tag = ' ← bạn';
+        }
+
+        return `
+          <div class="rank-bar-row ${rowClass}">
+            <span class="rank-bar-label">${rank}${tag}</span>
+            <div class="rank-bar-track">
+              <div class="rank-bar-fill ${fillClass}" style="width:${pct}%"></div>
+            </div>
+            <span class="rank-bar-pct">${pct}%</span>
+          </div>`;
+      }).join('');
+
+      body.innerHTML = `
+        ${comparisonHTML}
+        <div class="result-ranks">
+          <h4 class="result-ranks-title">
+            Phân bố lượt đoán (${totalGuesses} người)
+          </h4>
+          <div class="rank-bars">${bars}</div>
+        </div>`;
+
+      document.getElementById('resultModal').classList.add('active');
+    }
+
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.remove('active');
+    };
+
+    loadVideo();
+  </script>
+</body>
+
+</html>

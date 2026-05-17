@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel - Dự Đoán Rank Liên Quân</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar admin-nav">
+  <div class="nav-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-icon">⚔</span>
+      <span class="logo-text">Dự Đoán Rank Liên Quân <span class="admin-badge">ADMIN</span></span>
+    </a>
+    <div class="nav-links">
+      <button class="tab active" data-tab="pending" onclick="switchTab('pending')">Chờ duyệt <span class="badge" id="pendingCount">0</span></button>
+      <button class="tab" data-tab="approved" onclick="switchTab('approved')">Đã duyệt</button>
+      <button class="nav-link" id="adminLogout" onclick="logout()">Đăng xuất</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Login Wall -->
+<div class="admin-login" id="adminLogin">
+  <div class="admin-login-box">
+    <h2>🔐 Admin Login</h2>
+    <input type="email" class="form-input" id="adminEmail" placeholder="Admin Email">
+    <input type="password" class="form-input" id="adminPassword" placeholder="Mật khẩu">
+    <button class="btn-primary" onclick="adminLogin()">Đăng nhập Admin</button>
+    <p class="auth-error" id="adminLoginError"></p>
+  </div>
+</div>
+
+<!-- Admin Dashboard -->
+<main class="admin-main" id="adminDashboard" style="display:none">
+  <div class="admin-stats-row">
+    <div class="admin-stat-card">
+      <span class="admin-stat-num" id="statPending">0</span>
+      <span class="admin-stat-label">Chờ duyệt</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="admin-stat-num" id="statApproved">0</span>
+      <span class="admin-stat-label">Đã duyệt</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="admin-stat-num" id="statTotal">0</span>
+      <span class="admin-stat-label">Tổng videos</span>
+    </div>
+  </div>
+
+  <div class="admin-section" id="pendingSection">
+    <h2 class="admin-section-title">Video chờ duyệt</h2>
+    <div class="admin-video-list" id="pendingList">
+      <div class="loading-state"><div class="spinner"></div><p>Đang tải...</p></div>
+    </div>
+  </div>
+
+  <div class="admin-section" id="approvedSection" style="display:none">
+    <h2 class="admin-section-title">Video đã duyệt</h2>
+    <div class="admin-video-list" id="approvedList">
+      <div class="loading-state"><div class="spinner"></div><p>Đang tải...</p></div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getFirestore, collection, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBt2IKg7eTmg5UhWi9-eChtOAZ2MBInOXY",
+  authDomain: "rankpredict-41240.firebaseapp.com",
+  projectId: "rankpredict-41240",
+  storageBucket: "rankpredict-41240.firebasestorage.app",
+  messagingSenderId: "964650754682",
+  appId: "1:964650754682:web:28050e07f3d256f33151c3"
+};
+
+// Set your admin email(s) here
+const ADMIN_EMAILS = ['phanquochung19q@gmail.com'];
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let currentTab = 'pending';
+
+onAuthStateChanged(auth, (user) => {
+  if (user && ADMIN_EMAILS.includes(user.email)) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    loadAll();
+  } else if (user) {
+    alert('Bạn không có quyền admin!');
+    signOut(auth);
+  } else {
+    document.getElementById('adminLogin').style.display = 'flex';
+    document.getElementById('adminDashboard').style.display = 'none';
+  }
+});
+
+window.adminLogin = async function() {
+  const email = document.getElementById('adminEmail').value;
+  const pass = document.getElementById('adminPassword').value;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch (e) {
+    document.getElementById('adminLoginError').textContent = 'Đăng nhập thất bại!';
+  }
+};
+
+window.logout = function() {
+  signOut(auth);
+};
+
+async function loadAll() {
+  await Promise.all([loadPending(), loadApproved()]);
+}
+
+async function loadPending() {
+  const list = document.getElementById('pendingList');
+  try {
+    const q = query(collection(db, 'videos'), where('approved', '==', false), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    const videos = [];
+    snap.forEach(d => videos.push({ id: d.id, ...d.data() }));
+
+    document.getElementById('pendingCount').textContent = videos.length;
+    document.getElementById('statPending').textContent = videos.length;
+
+    if (videos.length === 0) {
+      list.innerHTML = '<div class="empty-state"><p>✅ Không có video nào chờ duyệt</p></div>';
+      return;
+    }
+    list.innerHTML = videos.map(v => renderAdminCard(v, false)).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="empty-state"><p>Lỗi: ${e.message}</p></div>`;
+  }
+}
+
+async function loadApproved() {
+  const list = document.getElementById('approvedList');
+  try {
+    const q = query(collection(db, 'videos'), where('approved', '==', true), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    const videos = [];
+    snap.forEach(d => videos.push({ id: d.id, ...d.data() }));
+
+    document.getElementById('statApproved').textContent = videos.length;
+    document.getElementById('statTotal').textContent = (parseInt(document.getElementById('statPending').textContent) + videos.length);
+
+    if (videos.length === 0) {
+      list.innerHTML = '<div class="empty-state"><p>Chưa có video nào được duyệt.</p></div>';
+      return;
+    }
+    list.innerHTML = videos.map(v => renderAdminCard(v, true)).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="empty-state"><p>Lỗi: ${e.message}</p></div>`;
+  }
+}
+
+function renderAdminCard(video, isApproved) {
+  const date = video.createdAt?.toDate?.()?.toLocaleDateString('vi-VN') || 'N/A';
+  return `
+    <div class="admin-card" id="card_${video.id}">
+      <div class="admin-card-video">
+        <video src="${video.videoUrl}" controls class="admin-video-thumb" preload="metadata"></video>
+      </div>
+      <div class="admin-card-info">
+        <h3 class="admin-card-title">${video.title || 'Không có tiêu đề'}</h3>
+        <div class="admin-card-meta">
+          <span class="admin-meta-item">👤 ${video.uploaderName}</span>
+          <span class="admin-meta-item">📧 ${video.uploaderEmail}</span>
+          <span class="admin-meta-item">📅 ${date}</span>
+          <span class="admin-meta-item rank-badge-sm rank-${getRankClass(video.actualRank)}">🎖 ${video.actualRank}</span>
+        </div>
+        ${video.description ? `<p class="admin-card-desc">${video.description}</p>` : ''}
+        <div class="admin-card-link">
+          <a href="${video.videoUrl}" target="_blank" class="video-link">🔗 Xem video gốc</a>
+        </div>
+        <div class="admin-actions">
+          ${!isApproved ? `
+            <button class="btn-approve" onclick="approveVideo('${video.id}')">✅ Duyệt</button>
+            <button class="btn-reject" onclick="rejectVideo('${video.id}')">❌ Từ chối</button>
+          ` : `
+            <span class="approved-badge">✅ Đã duyệt</span>
+            <button class="btn-reject" onclick="rejectVideo('${video.id}')">🗑 Xóa</button>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.approveVideo = async function(id) {
+  if (!confirm('Duyệt video này?')) return;
+  try {
+    await updateDoc(doc(db, 'videos', id), { approved: true });
+    document.getElementById(`card_${id}`).remove();
+    const current = parseInt(document.getElementById('statPending').textContent) - 1;
+    document.getElementById('statPending').textContent = current;
+    document.getElementById('pendingCount').textContent = current;
+    const approved = parseInt(document.getElementById('statApproved').textContent) + 1;
+    document.getElementById('statApproved').textContent = approved;
+    showToast('Video đã được duyệt!', 'success');
+    loadApproved();
+  } catch (e) {
+    showToast('Lỗi: ' + e.message, 'error');
+  }
+};
+
+window.rejectVideo = async function(id) {
+  if (!confirm('Xóa video này? Không thể hoàn tác!')) return;
+  try {
+    await deleteDoc(doc(db, 'videos', id));
+    document.getElementById(`card_${id}`).remove();
+    showToast('Video đã bị xóa.', 'error');
+  } catch (e) {
+    showToast('Lỗi: ' + e.message, 'error');
+  }
+};
+
+window.switchTab = function(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById('pendingSection').style.display = tab === 'pending' ? 'block' : 'none';
+  document.getElementById('approvedSection').style.display = tab === 'approved' ? 'block' : 'none';
+};
+
+function getRankClass(rank) {
+  const map = {
+    'Thách Đấu': 'challenger',
+    'Chiến Thần': 'immortal',
+    'Chiến Tướng': 'supreme',
+    'Đại Cao Thủ 1': 'grandmaster_i',
+    'Đại Cao Thủ 2': 'grandmaster_ii',
+    'Đại Cao Thủ 3': 'grandmaster_iii',
+    'Đại Cao Thủ 4': 'grandmaster_iv',
+    'Cao Thủ': 'master',
+    'Tinh Anh': 'elite',
+    'Kim Cương': 'diamond',
+    'Bạch Kim': 'platinum',
+    'Vàng': 'gold',
+    'Bạc': 'silver',
+    'Đồng': 'bronze'
+  };
+  return map[rank] || 'unknown';
+}
+
+function showToast(msg, type) {
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+</script>
+</body>
+</html>

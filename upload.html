@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Tải Video - Dự Đoán Rank Liên Quân</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="index.html" class="logo">
+                <span class="logo-icon">⚔</span>
+                <span class="logo-text">Dự Đoán Rank Liên Quân</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">← Trang Chủ</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="upload-main">
+        <div class="upload-container">
+            <div class="upload-header">
+                <h1 class="upload-title">Đăng tải video highlight</h1>
+                <p class="upload-sub">Video của bạn sẽ được kiểm duyệt trước khi hiển thị công khai</p>
+            </div>
+
+            <div class="upload-form" id="uploadForm">
+                <!-- Drop Zone -->
+                <div class="dropzone" id="dropzone">
+                    <div class="drop-icon">▲</div>
+                    <p class="drop-text">Kéo thả video vào đây</p>
+                    <p class="drop-sub">hoặc</p>
+                    <label class="drop-btn">
+                        Chọn file video
+                        <input type="file" id="videoFile" accept="video/*" style="display:none"
+                            onchange="handleFileSelect(this)">
+                    </label>
+                    <p class="drop-hint">MP4, MOV, AVI — tối đa 500MB</p>
+                </div>
+
+                <!-- Preview -->
+                <div class="preview-wrap" id="previewWrap" style="display:none">
+                    <video id="videoPreview" controls class="upload-preview"></video>
+                    <button class="remove-video-btn" onclick="removeVideo()">✕ Chọn video khác</button>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="form-fields">
+                    <div class="form-group">
+                        <label class="form-label">Tiêu đề video *</label>
+                        <input type="text" class="form-input" id="videoTitle"
+                            placeholder="VD: Highlight nak...">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Mô tả (tùy chọn)</label>
+                        <textarea class="form-input form-textarea" id="videoDesc"
+                            placeholder="Mô tả thêm về gameplay, tướng sử dụng..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Rank thật của bạn trong video này *</label>
+                        <p class="form-hint">Chọn rank hiện tại của bạn khi quay video — thông tin này sẽ được dùng để
+                            đánh giá độ chính xác của người đoán</p>
+                        <div class="rank-select-grid" id="rankSelectGrid">
+                            <button class="rank-select-btn" data-rank="Thách Đấu" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/thachdau.png" class="rs-img" alt="Thách Đấu">
+                                <span class="rs-name">Thách Đấu</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Chiến Thần" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/chienthan.png" class="rs-img" alt="Chiến Thần">
+                                <span class="rs-name">Chiến Thần</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Chiến Tướng" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/chientuong.png" class="rs-img" alt="Chiến Tướng">
+                                <span class="rs-name">Chiến Tướng</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Đại Cao Thủ 1" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/daicaothu1.png" class="rs-img" alt="Đại Cao Thủ 1">
+                                <span class="rs-name">Đại Cao Thủ 1</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Đại Cao Thủ 2" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/daicaothu2.png" class="rs-img" alt="Đại Cao Thủ 2">
+                                <span class="rs-name">Đại Cao Thủ 2</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Đại Cao Thủ 3" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/daicaothu3.png" class="rs-img" alt="Đại Cao Thủ 3">
+                                <span class="rs-name">Đại Cao Thủ 3</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Đại Cao Thủ 4" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/daicaothu4.png" class="rs-img" alt="Đại Cao Thủ 4">
+                                <span class="rs-name">Đại Cao Thủ 4</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Cao Thủ" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/caothu.png" class="rs-img" alt="Cao Thủ">
+                                <span class="rs-name">Cao Thủ</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Tinh Anh" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/tinhanh.png" class="rs-img" alt="Tinh Anh">
+                                <span class="rs-name">Tinh Anh</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Kim Cương" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/kimcuong.png" class="rs-img" alt="Kim Cương">
+                                <span class="rs-name">Kim Cương</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Bạch Kim" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/bachkim.png" class="rs-img" alt="Bạch Kim">
+                                <span class="rs-name">Bạch Kim</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Vàng" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/vang.png" class="rs-img" alt="Vàng">
+                                <span class="rs-name">Vàng</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Bạc" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/bac.png" class="rs-img" alt="Bạc">
+                                <span class="rs-name">Bạc</span>
+                            </button>
+                            <button class="rank-select-btn" data-rank="Đồng" onclick="selectActualRank(this)">
+                                <img src="assets/ranks/dong.png" class="rs-img" alt="Đồng">
+                                <span class="rs-name">Đồng</span>
+                            </button>
+
+                        </div>
+                        <input type="hidden" id="actualRank">
+                    </div>
+
+                    <div class="upload-rules">
+                        <h4 class="rules-title">📋 Quy định đăng tải</h4>
+                        <ul class="rules-list">
+                            <li>Video phải là highlight thật, không chỉnh sửa rank</li>
+                            <li>Không spam, nội dung phản cảm</li>
+                            <li>Admin sẽ kiểm tra và duyệt trong vòng 24h</li>
+                            <li>Video vi phạm sẽ bị xóa không báo trước</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Progress -->
+                <div class="upload-progress" id="uploadProgress" style="display:none">
+                    <div class="progress-bar-wrap">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p class="progress-text" id="progressText">Đang tải video lên ...</p>
+                </div>
+
+                <p class="form-error" id="formError"></p>
+                <button class="submit-upload-btn" id="submitUploadBtn" onclick="submitUpload()">
+                    Đăng Tải Video →
+                </button>
+            </div>
+
+            <!-- Success State -->
+            <div class="upload-success" id="uploadSuccess" style="display:none">
+                <div class="success-icon">✅</div>
+                <h2 class="success-title">Đăng tải thành công!</h2>
+                <p class="success-msg">Video của bạn đang chờ admin duyệt. Sau khi được duyệt, video sẽ hiển thị trên
+                    trang chủ.</p>
+                <div class="success-actions">
+                    <button class="btn-primary" onclick="window.location.href='upload.html'">Đăng thêm</button>
+                    <button class="btn-secondary" onclick="window.location.href='index.html'">Về trang chủ</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBt2IKg7eTmg5UhWi9-eChtOAZ2MBInOXY",
+            authDomain: "rankpredict-41240.firebaseapp.com",
+            projectId: "rankpredict-41240",
+            storageBucket: "rankpredict-41240.firebasestorage.app",
+            messagingSenderId: "964650754682",
+            appId: "1:964650754682:web:28050e07f3d256f33151c3"
+        };
+
+        const CLOUDINARY_CLOUD_NAME = 'ddolqsm7z';
+        const CLOUDINARY_UPLOAD_PRESET = 'rankpredict_videos';
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentUser = null;
+        let selectedFile = null;
+        let selectedRank = null;
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (!user) {
+                alert('Vui lòng đăng nhập để upload video!');
+                window.location.href = 'index.html';
+            }
+        });
+
+        const dropzone = document.getElementById('dropzone');
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('video/')) handleFile(file);
+        });
+
+        window.handleFileSelect = function (input) {
+            if (input.files[0]) handleFile(input.files[0]);
+        };
+
+        function handleFile(file) {
+            if (file.size > 500 * 1024 * 1024) {
+                alert('File quá lớn! Tối đa 500MB.');
+                return;
+            }
+            selectedFile = file;
+            const url = URL.createObjectURL(file);
+            document.getElementById('videoPreview').src = url;
+            document.getElementById('dropzone').style.display = 'none';
+            document.getElementById('previewWrap').style.display = 'block';
+        }
+
+        window.removeVideo = function () {
+            selectedFile = null;
+            document.getElementById('videoPreview').src = '';
+            document.getElementById('dropzone').style.display = 'flex';
+            document.getElementById('previewWrap').style.display = 'none';
+            document.getElementById('videoFile').value = '';
+        };
+
+        window.selectActualRank = function (btn) {
+            document.querySelectorAll('.rank-select-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedRank = btn.dataset.rank;
+            document.getElementById('actualRank').value = selectedRank;
+        };
+
+        window.submitUpload = async function () {
+            const title = document.getElementById('videoTitle').value.trim();
+            const desc = document.getElementById('videoDesc').value.trim();
+            const errorEl = document.getElementById('formError');
+            errorEl.textContent = '';
+
+            if (!selectedFile) return (errorEl.textContent = 'Vui lòng chọn video!');
+            if (!title) return (errorEl.textContent = 'Vui lòng nhập tiêu đề!');
+            if (!selectedRank) return (errorEl.textContent = 'Vui lòng chọn rank thật của bạn!');
+
+            const btn = document.getElementById('submitUploadBtn');
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+
+            document.getElementById('uploadProgress').style.display = 'block';
+
+            try {
+                const videoUrl = await uploadToCloudinary(selectedFile, (pct) => {
+                    document.getElementById('progressFill').style.width = pct + '%';
+                    document.getElementById('progressText').textContent = `Đang upload... ${pct}%`;
+                });
+
+                document.getElementById('progressText').textContent = 'Đang lưu thông tin...';
+
+                await addDoc(collection(db, 'videos'), {
+                    title,
+                    description: desc,
+                    videoUrl,
+                    actualRank: selectedRank,
+                    uploaderId: currentUser.uid,
+                    uploaderName: currentUser.displayName || 'Ẩn danh',
+                    uploaderEmail: currentUser.email,
+                    approved: false,
+                    totalGuesses: 0,
+                    correctGuesses: 0,
+                    rankGuesses: {},
+                    createdAt: serverTimestamp()
+                });
+
+                document.getElementById('uploadForm').style.display = 'none';
+                document.getElementById('uploadSuccess').style.display = 'flex';
+            } catch (e) {
+                console.error(e);
+                errorEl.textContent = 'Upload thất bại: ' + e.message;
+                btn.disabled = false;
+                btn.textContent = 'Upload Video →';
+                document.getElementById('uploadProgress').style.display = 'none';
+            }
+        };
+
+        async function uploadToCloudinary(file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+                formData.append('resource_type', 'video');
+
+                const xhr = new XMLHttpRequest();
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100));
+                };
+                xhr.onload = () => {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        resolve(data.secure_url);
+                    } else {
+                        reject(new Error('Cloudinary upload failed: ' + xhr.responseText));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('Network error'));
+                xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`);
+                xhr.send(formData);
+            });
+        }
+    </script>
+</body>
+
+</html>
